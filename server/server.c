@@ -315,8 +315,8 @@ void execute_action(
     }
 
     snprintf(message, sizeof(message),
-             "%s executes: %s\n",
-             attacker->name, card->name);
+         "%s uses %s!\n",
+         attacker->name, card->name);
 
     broadcast_message(client_sock1, client_sock2, message);
 
@@ -338,15 +338,13 @@ void execute_action(
             record_highest_roll(attacker, defense_roll);
 
             snprintf(message, sizeof(message),
-                "Block: %d(%d) = %d\n",
-                card->defense_value,
-                defense_roll,
+                "Block: %d\n",
                 defense_total
             );
         }
         else {
             snprintf(message, sizeof(message),
-                "Evade activated! Base value: %d\n",
+                "Evade: %d\n",
                 defense_total
             );
         }
@@ -396,29 +394,22 @@ void execute_action(
 
         if (result.evade_checked) {
             snprintf(message, sizeof(message),
-                "Attack: %d(%d) = %d damage\n"
-                "Evade: %d(%d) = %d\n"
-                "Evade: %s\n"
-                "Damage dealt: %d\n"
-                "%s HP remaining: %d\n",
-                result.attack_base,
-                result.attack_roll,
+                "Attack: %d | Evade: %d\n"
+                "%s\n"
+                "Damage: %d\n"
+                "%s: %d HP\n",
                 result.attack_total,
-                result.evade_base,
-                result.evade_roll,
                 result.evade_total,
-                result.evaded ? "Successful!" : "Broken!",
+                result.evaded ? "Dodged!" : "Hit!",
                 result.hp_lost,
                 defender->name,
                 defender->hp);
         }
         else {
             snprintf(message, sizeof(message),
-                "Attack: %d(%d) = %d damage\n"
-                "Damage dealt: %d\n"
-                "%s HP remaining: %d\n",
-                result.attack_base,
-                result.attack_roll,
+                "Attack: %d\n"
+                "Damage: %d\n"
+                "%s: %d HP\n",
                 result.attack_total,
                 result.hp_lost,
                 defender->name,
@@ -428,10 +419,9 @@ void execute_action(
         broadcast_message(client_sock1, client_sock2, message);
         // Display the defender's remaining stagger.
         snprintf(message, sizeof(message),
-            "%s Stagger: %d/%d\n",
+            "%s: %d Stagger\n",
             defender->name,
-            defender->stagger,
-            START_STAGGER
+            defender->stagger
         );
 
         broadcast_message(client_sock1, client_sock2, message);
@@ -439,9 +429,8 @@ void execute_action(
         // Announce when the defender becomes staggered.
         if (!defender_was_stunned && player_is_stunned(defender)) {
             snprintf(message, sizeof(message),
-                "%s has been STAGGERED!\n"
-                "%s cannot use any more cards this round.\n",
-                defender->name,
+                "%s is STAGGERED!\n"
+                "No more actions this round.\n",
                 defender->name
             );
 
@@ -494,9 +483,7 @@ void resolve_combat(
             }
 
             broadcast_message(client_sock1, client_sock2,
-                "Player 2 has no remaining actions. "
-                "Player 1's Evade stance ends. "
-                "The queued Evade card is discarded.\n");
+                "Player 1's Evade ends. Card discarded.\n");
         }
 
         // Same rule for Player 2.
@@ -510,9 +497,7 @@ void resolve_combat(
             }
 
             broadcast_message(client_sock1, client_sock2,
-                "Player 1 has no remaining actions. "
-                "Player 2's Evade stance ends. "
-                "The queued Evade card is discarded.\n");
+                "Player 2's Evade ends. Card discarded.\n");
         }
 
         // Recheck action availability after possible discards.
@@ -538,8 +523,7 @@ void resolve_combat(
             player2->evade_dice_max = 0;
 
             broadcast_message(client_sock1, client_sock2,
-                "Both players have active Evade. "
-                "Both queued defensive cards are discarded.\n");
+                "Both Evades cancelled. Cards discarded.\n");
 
             p1_index++;
             p2_index++;
@@ -742,7 +726,7 @@ void resolve_combat(
                 char message[256];
 
                 snprintf(message, sizeof(message),
-                    "\n%s rolls: %d\n%s rolls: %d\n",
+                    "Speed: %s %d | %s %d\n",
                     player1->name, p1_roll,
                     player2->name, p2_roll);
 
@@ -750,7 +734,7 @@ void resolve_combat(
 
                 if (p1_roll == p2_roll) {
                     broadcast_message(client_sock1, client_sock2,
-                        "It's a tie! Both players reroll.\n");
+                        "Tie! Rerolling...\n");
                 }
 
             } while (p1_roll == p2_roll);
@@ -760,13 +744,13 @@ void resolve_combat(
                 char message[128];
 
                 snprintf(message, sizeof(message),
-                    "\n%s wins the speed contest!\n",
+                    "%s attacks first!\n",
                     player1->name);
 
                 broadcast_message(client_sock1, client_sock2, message);
 
                 snprintf(message, sizeof(message),
-                    "%s's %s is cancelled!\n",
+                    "%s's %s cancelled.\n",
                     player2->name, p2_card->name);
 
                 broadcast_message(client_sock1, client_sock2, message);
@@ -779,13 +763,13 @@ void resolve_combat(
                 char message[128];
 
                 snprintf(message, sizeof(message),
-                    "\n%s wins the speed contest!\n",
+                    "%s attacks first!\n",
                     player2->name);
 
                 broadcast_message(client_sock1, client_sock2, message);
 
                 snprintf(message, sizeof(message),
-                    "%s's %s is cancelled!\n",
+                    "%s's %s cancelled.\n",
                     player1->name, p1_card->name);
 
                 broadcast_message(client_sock1, client_sock2, message);
@@ -830,8 +814,8 @@ void resolve_combat(
         // CASE 3: Defense vs. Defense
         else {
             broadcast_message(client_sock1, client_sock2,
-                "Both players selected defensive cards.\n"
-                "Neither card takes effect. Both cards are discarded.\n");
+                "Both defenses cancelled.\n"
+                "Cards discarded.\n");
         }
 
         // Both players' paired actions are consumed,
@@ -854,12 +838,10 @@ void resolve_combat(
     char round_message[256];
 
     snprintf(round_message, sizeof(round_message),
-        "\n====================================\n"
-        "           ROUND COMPLETE\n"
-        "====================================\n"
-        "           PLAYER 1 HP: %d\n"
-        "           PLAYER 2 HP: %d\n"
-        "====================================\n"
+        "\n===== ROUND COMPLETE =====\n"
+        "Player 1 HP: %d\n"
+        "Player 2 HP: %d\n"
+        "=========================\n"
         "ROUND_COMPLETE\n",
         player1->hp,
         player2->hp
