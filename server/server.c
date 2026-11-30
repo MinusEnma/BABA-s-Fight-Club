@@ -102,13 +102,36 @@ void send_player_hand(int client_sock, Player *player) {
         if (card == NULL) {
             continue;
         }
-
-        snprintf(message, sizeof(message),
-                 "%d. %-25s | %-67s | Energy: %d\n",
+        
+        if (card->type == CARD_ATTACK) {
+            snprintf(message, sizeof(message),
+                 "%d. %-23s | %-61s | Energy: %-2d | Base Damage: %-3d | Stagger Damage: %d\n",
                  i + 1,
                  card->name,
                  card->description,
-                 card->energy_cost);
+                 card->energy_cost,
+                 card->damage,
+                 card->stagger_damage);
+        }
+        else if (card->type == CARD_BLOCK){
+            snprintf(message, sizeof(message),
+                 "%d. %-23s | %-61s | Energy: %-2d | Base Block: %d\n",
+                 i + 1,
+                 card->name,
+                 card->description,
+                 card->energy_cost,
+                 card->defense_value);
+        }
+        else if (card->type == CARD_EVADE){
+            snprintf(message, sizeof(message),
+                 "%d. %-23s | %-61s | Energy: %-2d | Base Evade: %d\n",
+                 i + 1,
+                 card->name,
+                 card->description,
+                 card->energy_cost,
+                 card->defense_value);
+        }
+        
 
         send_message(client_sock, message);
     }
@@ -146,12 +169,34 @@ void send_draft_options(int client_sock, Player *player,
             continue;
         }
 
-        snprintf(message, sizeof(message),
-                 "%d. %-25s | %-67s | Energy: %d\n",
+        if (card->type == CARD_ATTACK) {
+            snprintf(message, sizeof(message),
+                 "%d. %-23s | %-61s | Energy: %-2d | Base Damage: %-3d | Stagger Damage: %d\n",
                  i + 1,
                  card->name,
                  card->description,
-                 card->energy_cost);
+                 card->energy_cost,
+                 card->damage,
+                 card->stagger_damage);
+        }
+        else if (card->type == CARD_BLOCK){
+            snprintf(message, sizeof(message),
+                 "%d. %-23s | %-61s | Energy: %-2d | Base Block: %d\n",
+                 i + 1,
+                 card->name,
+                 card->description,
+                 card->energy_cost,
+                 card->defense_value);
+        }
+        else if (card->type == CARD_EVADE){
+            snprintf(message, sizeof(message),
+                 "%d. %-23s | %-61s | Energy: %-2d | Base Evade: %d\n",
+                 i + 1,
+                 card->name,
+                 card->description,
+                 card->energy_cost,
+                 card->defense_value);
+        }
 
         send_message(client_sock, message);
     }
@@ -841,7 +886,7 @@ void resolve_combat(
         "\n===== ROUND COMPLETE =====\n"
         "Player 1 HP: %d\n"
         "Player 2 HP: %d\n"
-        "=========================\n"
+        "==========================\n"
         "ROUND_COMPLETE\n",
         player1->hp,
         player2->hp
