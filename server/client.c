@@ -49,7 +49,7 @@ void display_roll(const char *label, const char *value) {
     printf("%s", label);
     fflush(stdout);
 
-    usleep(500000);
+    usleep(1500000);
 
     printf("%s\n", value);
 }
@@ -384,20 +384,13 @@ int main(int argc, char *argv[]) {
                     display_roll("Evade: ", buffer + 7);
                 }
                 else if (strncmp(buffer, "Attack: ", 8) == 0) {
-                    char *evade_part = strstr(buffer, " | Evade: ");
-
-                    if (evade_part != NULL) {
-                        *evade_part = '\0';
-
-                        display_roll("Attack: ", buffer + 8);
-                        display_roll("Evade: ", evade_part + 10);
-                    }
-                    else {
-                        display_roll("Attack: ", buffer + 8);
-                    }
+                    display_roll("Attack: ", buffer + 8);
                 }
                 else {
                     printf("%s\n", buffer);
+                    fflush(stdout);
+
+                    usleep(750000);
                 }
             }
 
@@ -432,7 +425,7 @@ int main(int argc, char *argv[]) {
             }
 
             // Receive and display the available draft cards.
-            printf("\n===== CARD DRAFT =====\n");
+            printf("\n======= CARD DRAFT =======\n");
 
             while (1) {
                 memset(buffer, 0, sizeof(buffer));

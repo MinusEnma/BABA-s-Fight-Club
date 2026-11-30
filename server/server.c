@@ -109,10 +109,6 @@ void send_player_hand(int client_sock, Player *player) {
         // Retrieve card information using its ID.
         const Card *card = card_get(player->hand[i]);
 
-        printf("Hand index: %d | Card ID: %d | Card: %s\n",
-            i, player->hand[i],
-            card == NULL ? "NULL" : card->name);
-
         if (card == NULL) {
             continue;
         }
@@ -173,8 +169,6 @@ void send_draft_options(int client_sock, Player *player,
         send_message(client_sock, "END OF DRAFT OPTIONS\n");
         return;
     }
-
-    send_message(client_sock, "\n===== CARD DRAFT =====\n");
 
     for (int i = 0; i < *pool_count; i++) {
         const Card *card = card_get(pool[i]);
@@ -268,6 +262,8 @@ int draft_player(int client_sock, Player *player,
 
         const Card *card = card_get(card_id);
 
+        printf("Player drafted: %s\n", card->name);
+
         snprintf(message, sizeof(message),
                  "DRAFT_SELECTED: %s (%d/2)\n",
                  card->name,
@@ -312,7 +308,7 @@ int draft_phase(int client_sock1, int client_sock2,
         send_draft_options(client_sock2, player2, pool2, &pool_count2);
     }
 
-    printf("\n===== CARD DRAFT PHASE =====\n");
+    printf("\n======= CARD DRAFT PHASE =======\n");
 
     // Player 1 makes their selections.
     if (pool_count1 > 0) {
@@ -418,8 +414,9 @@ void execute_action(
             );
 
             snprintf(client_message, sizeof(client_message),
-                "Block: %d\n",
-                defense_total
+                "Block: %d(+%d)\n",
+                card->defense_value,
+                defense_roll
             );
         }
         else {
@@ -435,12 +432,18 @@ void execute_action(
             );
         }
 
-        broadcast_combat_message(
-            client_sock1,
-            client_sock2,
-            message,
-            client_message
-        );
+        if (card->type == CARD_BLOCK) {
+            broadcast_combat_message(
+                client_sock1,
+                client_sock2,
+                message,
+                client_message
+            );
+        }
+        else {
+            // Only display Evade activation details on the server.
+            printf("%s", message);
+        }
     }
 
     // Process attack cards.
@@ -508,10 +511,14 @@ void execute_action(
             );
 
             snprintf(client_message, sizeof(client_message),
-                "Attack: %d | Evade: %d\n%s!\n"
+                "Attack: %d(+%d)\n"
+                "Evade: %d(+%d)\n"
+                "%s!\n"
                 "%s HP: %d | Stagger: %d\n",
-                result.attack_total,
-                result.evade_total,
+                result.attack_base,
+                result.attack_roll,
+                result.evade_base,
+                result.evade_roll,
                 result.evaded ? "Dodged" : "Hit",
                 defender->name,
                 defender->hp,
@@ -537,9 +544,11 @@ void execute_action(
             );
 
             snprintf(client_message, sizeof(client_message),
-                "Attack: %d\nHit!\n"
+                "Attack: %d(+%d)\n"
+                "Hit!\n"
                 "%s HP: %d | Stagger: %d\n",
-                result.attack_total,
+                result.attack_base,
+                result.attack_roll,
                 defender->name,
                 defender->hp,
                 defender->stagger
@@ -601,7 +610,7 @@ void resolve_combat(
         broadcast_message(client_sock1, client_sock2,
             "\n---------- NEW EXCHANGE ----------\n");
 
-        sleep(3);
+        usleep(500000);
 
         // Check whether both players still have an action.
         int p1_has_action = p1_index < player1->combo_count;
@@ -1201,6 +1210,9 @@ void handle_selection_command(
         send_selection_error(client_sock, "ERROR: Unable to select card. Your action queue may be full.\n", player);
         return;
     }
+
+    // Log selected card on server terminal.
+    printf("Player selected: %s\n", card->name);
 
     snprintf(response, sizeof(response),
              "Selected: %s | Energy remaining: %d\n",
