@@ -44,6 +44,16 @@ int receive_line(int client_sock, char *buffer, int size) {
     return i;
 }
 
+// Display a combat roll with a 0.5-second delay.
+void display_roll(const char *label, const char *value) {
+    printf("%s", label);
+    fflush(stdout);
+
+    usleep(500000);
+
+    printf("%s\n", value);
+}
+
 int main(int argc, char *argv[]) {
 
     int client_sock, port_no, n;
@@ -366,7 +376,29 @@ int main(int argc, char *argv[]) {
                     break;
                 }
 
-                printf("%s\n", buffer);
+                // Delay the display of combat roll values.
+                if (strncmp(buffer, "Block: ", 7) == 0) {
+                    display_roll("Block: ", buffer + 7);
+                }
+                else if (strncmp(buffer, "Evade: ", 7) == 0) {
+                    display_roll("Evade: ", buffer + 7);
+                }
+                else if (strncmp(buffer, "Attack: ", 8) == 0) {
+                    char *evade_part = strstr(buffer, " | Evade: ");
+
+                    if (evade_part != NULL) {
+                        *evade_part = '\0';
+
+                        display_roll("Attack: ", buffer + 8);
+                        display_roll("Evade: ", evade_part + 10);
+                    }
+                    else {
+                        display_roll("Attack: ", buffer + 8);
+                    }
+                }
+                else {
+                    printf("%s\n", buffer);
+                }
             }
 
             // Wait for the draft phase or match result.
